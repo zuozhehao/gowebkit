@@ -3,6 +3,8 @@ package httpx
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 
@@ -83,10 +85,17 @@ func WithErrorHandler(handler echo.HTTPErrorHandler) Option {
 	}
 }
 
-// WithStatic registers a route to serve static assets.
-func WithStatic(prefix, root string, middleware ...echo.MiddlewareFunc) Option {
+// WithStatic registers a route to serve static assets from a string path or fs.FS.
+func WithStatic(prefix string, source any, middleware ...echo.MiddlewareFunc) Option {
 	return func(s *Server) {
-		s.Echo.Static(prefix, root, middleware...)
+		switch v := source.(type) {
+		case string:
+			s.Echo.Static(prefix, v, middleware...)
+		case fs.FS:
+			s.Echo.StaticFS(prefix, v, middleware...)
+		default:
+			panic(fmt.Sprintf("httpx: WithStatic unsupported source type %T", v))
+		}
 	}
 }
 
